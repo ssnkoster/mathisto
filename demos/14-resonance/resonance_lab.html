@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그네 공명 실험실</title>
+<style>
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#FFF8EC;color:#4A3B2A;margin:0;padding:16px;text-align:center}
+h1{font-size:24px;margin:6px 0}h2{font-size:18px;margin:4px 0}
+.card{background:#fff;border:3px solid #F28C28;border-radius:20px;max-width:620px;margin:16px auto;padding:14px}
+canvas{background:#FFFDF7;border-radius:14px;max-width:100%}
+button{background:#F28C28;color:#fff;border:0;border-radius:14px;font-size:18px;font-weight:bold;padding:10px 18px;margin:4px;cursor:pointer}
+button.alt{background:#3B82C4}
+input[type=range]{width:70%;accent-color:#F28C28}
+p{font-size:16px;line-height:1.5;margin:6px}
+</style></head><body>
+<h1>🛝 그네 공명 실험실</h1>
+<div class="card">
+<h2>그네를 밀어 보세요</h2>
+<p>그네는 1초에 약 1번(1.0) 흔들리는 걸 좋아해요. 미는 박자를 바꿔 보세요!</p>
+<canvas id="c" width="560" height="300"></canvas>
+<p>미는 박자: <b id="fv">1.00</b><br><input type="range" id="f" min="0.4" max="1.8" step="0.01" value="1.00"></p>
+<p id="msg"></p>
+<button id="go">▶ 밀기 시작/멈춤</button>
+<button id="rs" class="alt">⏹ 처음으로</button>
+</div>
+<div class="card"><h2>흔들림 크기 기록</h2><canvas id="g" width="560" height="160"></canvas>
+<p>박자가 1.00에 가까울수록 흔들림이 쑥쑥 커져요.</p></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),g=document.getElementById('g'),gx=g.getContext('2d');
+let th=0,om=0,t=0,on=false,hist=[],fs=document.getElementById('f');
+function reset(){th=0;om=0;t=0;hist=[];}
+document.getElementById('go').onclick=()=>on=!on;
+document.getElementById('rs').onclick=()=>{reset();on=false;};
+fs.oninput=()=>document.getElementById('fv').textContent=(+fs.value).toFixed(2);
+function step(dt){const w0=2*Math.PI,w=w0*fs.value;
+ const a=-w0*w0*th-0.6*om+(on?1.6*Math.sin(w*t):0);
+ om+=a*dt;th+=om*dt;t+=dt;if(th>1.5)th=1.5,om=Math.min(om,0);if(th<-1.5)th=-1.5,om=Math.max(om,0);}
+function draw(){x.clearRect(0,0,560,300);
+ x.fillStyle='#8B5E3C';x.fillRect(120,20,320,12);x.fillRect(120,20,10,260);x.fillRect(430,20,10,260);
+ const L=200,px=280+L*Math.sin(th),py=32+L*Math.cos(th);
+ x.strokeStyle='#4A3B2A';x.lineWidth=3;x.beginPath();x.moveTo(280,32);x.lineTo(px,py);x.stroke();
+ x.fillStyle='#F28C28';x.fillRect(px-30,py,60,10);
+ x.font='32px sans-serif';x.fillText('🧒',px-16,py-2);
+ if(on){x.font='28px sans-serif';x.fillText('🙋',px+(th>=0?-70:40),py-5);}
+ gx.clearRect(0,0,560,160);gx.strokeStyle='#F28C28';gx.lineWidth=2.5;gx.beginPath();
+ hist.forEach((h,i)=>{const X=i*560/300,Y=150-h*90;i?gx.lineTo(X,Y):gx.moveTo(X,Y)});gx.stroke();}
+let k=0;
+function loop(){for(let i=0;i<4;i++)step(0.004);
+ if(++k%6==0){hist.push(Math.abs(th));if(hist.length>300)hist.shift();}
+ const d=Math.abs(fs.value-1);
+ document.getElementById('msg').textContent=!on?'▶ 버튼을 눌러 밀어 보세요':d<0.06?'🎉 박자가 딱 맞아요! 공명!':d<0.25?'조금 가까워요, 더 맞춰 보세요':'박자가 안 맞아서 별로 안 커져요';
+ draw();requestAnimationFrame(loop);}
+loop();
+</script></body></html>
