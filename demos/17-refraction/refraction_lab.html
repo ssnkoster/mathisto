@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가장 빠른 길 실험실</title>
+<style>
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#FFF8EC;color:#4A3B2A;margin:0;padding:16px;text-align:center}
+h1{font-size:24px;margin:6px 0}h2{font-size:18px;margin:4px 0}
+.card{background:#fff;border:3px solid #F28C28;border-radius:20px;max-width:660px;margin:16px auto;padding:14px}
+canvas{background:#FFFDF7;border-radius:14px;max-width:100%;touch-action:none;cursor:pointer}
+button{background:#F28C28;color:#fff;border:0;border-radius:14px;font-size:17px;font-weight:bold;padding:10px 16px;margin:4px;cursor:pointer}
+button.alt{background:#3B82C4}button.grn{background:#4CAF50}button.on{outline:4px solid #4A3B2A}
+input[type=range]{width:70%;accent-color:#F28C28}
+p{font-size:16px;line-height:1.5;margin:6px}
+.big{font-size:20px;font-weight:bold;min-height:30px}
+</style></head><body>
+<h1>🏃‍♀️💡 가장 빠른 길 실험실</h1>
+<div class="card">
+<h2>① 구조대원이 되어 보세요</h2>
+<p>바닷가 경계선 위의 <b style="color:#E2504C">빨간 점</b>을 끌어서(또는 아래 슬라이더로) 물에 들어갈 곳을 골라 보세요. 걸리는 시간이 가장 짧은 곳은 어디일까요?</p>
+<canvas id="c" width="600" height="420"></canvas>
+<p class="big" id="msg"></p>
+<p>물에 들어갈 곳: <input type="range" id="px" min="0" max="1000" value="500"></p>
+<p>위쪽에서의 빠르기: <b id="v1t">6</b><br><input type="range" id="v1" min="1" max="10" value="6"></p>
+<p>아래쪽에서의 빠르기: <b id="v2t">2</b><br><input type="range" id="v2" min="1" max="10" value="2"></p>
+<button id="best" class="grn">✨ 가장 빠른 길 찾기</button>
+<button id="mode" class="alt">💡 빛으로 바꾸기</button>
+<button id="go">▶ 달려 보기</button>
+</div>
+<div class="card">
+<h2>② 물속에서 레이저를 위로 쏘면?</h2>
+<p>각도를 점점 기울여 보세요. 어느 순간 빛이 물 밖으로 못 나가고 <b>거울처럼 몽땅 되튕겨</b> 와요. 이걸 <b>전반사</b>라고 해요. 광섬유는 이 원리로 빛을 가둬서 멀리 보내요!</p>
+<canvas id="c2" width="600" height="330"></canvas>
+<p class="big" id="msg2"></p>
+<p>레이저 기울기: <b id="angt">20</b>°<br><input type="range" id="ang" min="0" max="80" value="20"></p>
+<button class="mat on" data-n="1.33">💧 물</button><button class="mat" data-n="1.5">🔷 유리</button><button class="mat" data-n="2.42">💎 다이아몬드</button>
+</div>
+<div class="card"><h2>③ 알아두면 좋아요</h2>
+<p>🏃 구조대원은 <b>빠른 모래 위를 조금 더 달리고</b>, 느린 물에서는 <b>조금 덜 헤엄치는</b> 길이 가장 빨라요. 그래서 길이 경계에서 살짝 꺾여요.</p>
+<p>💡 빛도 똑같이 "가장 빨리 가는 길"로 가요. 물이나 유리 속에서는 빛이 느려지니까, 경계에서 꺾이는 거예요. 이걸 <b>굴절</b>이라고 해요.</p>
+<p>💎 다이아몬드는 빛을 아주 많이 느리게 만들어서, 빛이 안에서 여러 번 되튕기며 반짝반짝 빛나요.</p>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const W=600,H=420,Y0=210,A={x:90,y:50},B={x:510,y:380};
+let t=0.5,light=false,anim=null,runner=null;
+const px=document.getElementById('px'),v1=document.getElementById('v1'),v2=document.getElementById('v2');
+function P(){return{x:20+t*560,y:Y0}}
+function time(tt){const p={x:20+tt*560,y:Y0};return Math.hypot(p.x-A.x,p.y-A.y)/(+v1.value)+Math.hypot(B.x-p.x,B.y-p.y)/(+v2.value);}
+function bestT(){let bt=0,bv=1e9;for(let i=0;i<=2000;i++){const tt=i/2000,v=time(tt);if(v<bv){bv=v;bt=tt}}return bt}
+function draw(){
+ x.clearRect(0,0,W,H);
+ x.fillStyle=light?'#FFFBE6':'#F7D9A0';x.fillRect(0,0,W,Y0);
+ x.fillStyle=light?'#CFEAF7':'#9FD3F0';x.fillRect(0,Y0,W,H-Y0);
+ x.strokeStyle='#fff';x.lineWidth=2;for(let k=0;k<4;k++){x.beginPath();for(let i=0;i<=W;i+=10)x.lineTo(i,Y0+40+k*45+5*Math.sin(i/25+k));x.stroke();}
+ x.font='bold 16px sans-serif';x.fillStyle='#4A3B2A';x.textAlign='left';
+ x.fillText(light?'공기 (빛이 빨라요)':'모래 (빨리 달려요)',12,24);x.fillText(light?'물 (빛이 느려요)':'바다 (천천히 헤엄쳐요)',12,H-12);
+ const bt=bestT(),bp={x:20+bt*560,y:Y0};
+ x.setLineDash([6,6]);x.strokeStyle='rgba(76,175,80,.6)';x.lineWidth=3;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(bp.x,bp.y);x.lineTo(B.x,B.y);x.stroke();x.setLineDash([]);
+ const p=P();x.strokeStyle=light?'#F2B705':'#F28C28';x.lineWidth=5;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(p.x,p.y);x.lineTo(B.x,B.y);x.stroke();
+ // normal + angles
+ x.setLineDash([3,5]);x.strokeStyle='#888';x.lineWidth=1.5;x.beginPath();x.moveTo(p.x,Y0-90);x.lineTo(p.x,Y0+90);x.stroke();x.setLineDash([]);
+ const a1=Math.atan2(Math.abs(p.x-A.x),Y0-A.y)*180/Math.PI,a2=Math.atan2(Math.abs(B.x-p.x),B.y-Y0)*180/Math.PI;
+ x.font='bold 15px sans-serif';x.fillStyle='#E2504C';x.fillText(a1.toFixed(0)+'°',p.x-48,Y0-20);x.fillText(a2.toFixed(0)+'°',p.x+8,Y0+30);
+ x.font='34px sans-serif';x.textAlign='center';x.fillText(light?'🔦':'🧑‍🚒',A.x,A.y+12);x.fillText(light?'🎯':'🙋',B.x,B.y+12);
+ x.fillStyle='#E2504C';x.beginPath();x.arc(p.x,p.y,11,0,7);x.fill();
+ if(runner){x.font='28px sans-serif';x.fillText(light?'✨':'🏃',runner.x,runner.y+10);}
+ const tm=time(t),best=time(bt),diff=tm-best;
+ document.getElementById('msg').innerHTML=`⏱️ 걸린 시간: <span style="color:#F28C28">${(tm/10).toFixed(2)}</span> (가장 빠른 길: ${(best/10).toFixed(2)}) `+(diff<0.3?'🎉 최고 기록!':'— 조금 더 옮겨 봐요');
+}
+function setT(v){t=Math.max(0,Math.min(1,v));px.value=Math.round(t*1000);draw();}
+px.oninput=()=>{t=px.value/1000;draw()};
+[v1,v2].forEach(s=>s.oninput=()=>{document.getElementById('v1t').textContent=v1.value;document.getElementById('v2t').textContent=v2.value;draw()});
+let dragging=false;
+function pos(e){const r=c.getBoundingClientRect(),q=e.touches?e.touches[0]:e;return{x:(q.clientX-r.left)*W/r.width,y:(q.clientY-r.top)*H/r.height}}
+c.addEventListener('pointerdown',e=>{const q=pos(e),p=P();if(Math.hypot(q.x-p.x,q.y-p.y)<40){dragging=true;}});
+window.addEventListener('pointermove',e=>{if(dragging){setT((pos(e).x-20)/560)}});
+window.addEventListener('pointerup',()=>dragging=false);
+document.getElementById('best').onclick=()=>{cancelAnimationFrame(anim);const s=t,e=bestT();let k=0;(function f(){k+=0.03;setT(s+(e-s)*Math.min(1,k*(2-k)));if(k<1)anim=requestAnimationFrame(f)})();};
+document.getElementById('mode').onclick=function(){light=!light;this.textContent=light?'🏃 구조대원으로 바꾸기':'💡 빛으로 바꾸기';if(light){v1.value=10;v2.value=7;}else{v1.value=6;v2.value=2;}v1.oninput();};
+document.getElementById('go').onclick=()=>{const p=P(),L1=Math.hypot(p.x-A.x,p.y-A.y),L2=Math.hypot(B.x-p.x,B.y-p.y),s1=+v1.value,s2=+v2.value;let d=0;
+ (function f(){d+=1;let q;const tt=d*0.6;if(tt*s1<L1){const r=tt*s1/L1;q={x:A.x+(p.x-A.x)*r,y:A.y+(p.y-A.y)*r}}else{const r=Math.min(1,(tt-L1/s1)*s2/L2);q={x:p.x+(B.x-p.x)*r,y:p.y+(B.y-p.y)*r};if(r>=1){runner=null;draw();return}}runner=q;draw();requestAnimationFrame(f)})();};
+// part 2
+const c2=document.getElementById('c2'),y=c2.getContext('2d');let n=1.33;const ang=document.getElementById('ang');
+function draw2(){const W2=600,H2=330,S=140;y.clearRect(0,0,W2,H2);y.fillStyle='#FFFBE6';y.fillRect(0,0,W2,S);
+ y.fillStyle=n<1.4?'#9FD3F0':(n<2?'#C9E8E0':'#E3D7F7');y.fillRect(0,S,W2,H2-S);
+ const a=+ang.value*Math.PI/180,o={x:300,y:S},L={x:300-Math.sin(a)*165,y:S+Math.cos(a)*165};
+ y.font='bold 15px sans-serif';y.fillStyle='#4A3B2A';y.textAlign='left';y.fillText('공기',12,22);y.textAlign='right';y.fillText(n<1.4?'물':(n<2?'유리':'다이아몬드'),W2-12,H2-12);
+ y.setLineDash([3,5]);y.strokeStyle='#888';y.beginPath();y.moveTo(300,10);y.lineTo(300,H2-10);y.stroke();y.setLineDash([]);
+ y.lineWidth=5;y.strokeStyle='#E2504C';y.beginPath();y.moveTo(L.x,L.y);y.lineTo(o.x,o.y);y.stroke();
+ const sinOut=n*Math.sin(a),crit=Math.asin(1/n)*180/Math.PI;let txt;
+ const refl=Math.min(1,0.04+Math.pow(Math.max(0,sinOut),8));
+ y.strokeStyle=`rgba(226,80,76,${sinOut>=1?1:refl})`;y.beginPath();y.moveTo(o.x,o.y);y.lineTo(o.x+Math.sin(a)*165,S+Math.cos(a)*165);y.stroke();
+ if(sinOut<1){const b=Math.asin(sinOut);y.strokeStyle='#E2504C';y.beginPath();y.moveTo(o.x,o.y);y.lineTo(o.x+Math.sin(b)*170,o.y-Math.cos(b)*170);y.stroke();
+  txt=`✅ 빛이 밖으로 나가며 더 크게 꺾였어요 (${(+ang.value)}° → ${(b*180/Math.PI).toFixed(0)}°)`;}
+ else txt=`🪞 전반사! 빛이 밖으로 못 나가고 몽땅 되튕겨요 (경계 각도 약 ${crit.toFixed(0)}°)`;
+ y.font='30px sans-serif';y.textAlign='center';y.fillText('🔦',L.x,L.y+8);
+ document.getElementById('msg2').textContent=txt;document.getElementById('angt').textContent=ang.value;}
+ang.oninput=draw2;
+document.querySelectorAll('.mat').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mat').forEach(z=>z.classList.remove('on'));b.classList.add('on');n=+b.dataset.n;draw2();});
+draw();draw2();
+</script>
+</body></html>
