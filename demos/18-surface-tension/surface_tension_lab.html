@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물 피부 실험실</title>
+<style>
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#FFF8EC;color:#4A3B2A;margin:0;padding:16px;text-align:center}
+h1{font-size:24px;margin:6px 0}h2{font-size:18px;margin:4px 0}
+.card{background:#fff;border:3px solid #F28C28;border-radius:20px;max-width:660px;margin:16px auto;padding:14px}
+canvas{background:#FFFDF7;border-radius:14px;max-width:100%}
+button{background:#F28C28;color:#fff;border:0;border-radius:14px;font-size:17px;font-weight:bold;padding:10px 16px;margin:4px;cursor:pointer}
+button.alt{background:#3B82C4}button.grn{background:#4CAF50}button.on{outline:4px solid #4A3B2A}
+input[type=range]{width:70%;accent-color:#F28C28}
+p{font-size:16px;line-height:1.5;margin:6px}
+.big{font-size:20px;font-weight:bold;min-height:30px}
+</style></head><body>
+<h1>💧 물 피부 실험실</h1>
+
+<div class="card">
+<h2>① 물 위에 살며시 올려 보세요</h2>
+<p>물 표면에는 눈에 안 보이는 <b>팽팽한 피부</b>(표면장력)가 있어요. 무엇을 올릴지 고르고, 비누를 넣어 보세요. 어떻게 될까요?</p>
+<canvas id="c1" width="600" height="320"></canvas>
+<p class="big" id="msg1"></p>
+<button class="obj on" data-o="strider">소금쟁이</button><button class="obj" data-o="clip">📎 클립</button><button class="obj" data-o="coin">🪙 동전</button>
+<p>비누 넣기: <b id="soapt">0</b> 방울<br><input type="range" id="soap" min="0" max="10" value="0"></p>
+<button id="drop1" class="grn">⬇ 살며시 올리기</button>
+</div>
+
+<div class="card">
+<h2>② 연잎처럼 스스로 깨끗해지는 표면</h2>
+<p>슬라이더로 바닥이 물을 <b>얼마나 싫어하는지</b> 바꿔 보세요. 그리고 바닥을 기울여 물방울을 굴려 봐요. 먼지(갈색 점)를 쓸어 갈 수 있을까요?</p>
+<canvas id="c2" width="600" height="300"></canvas>
+<p class="big" id="msg2"></p>
+<p>물을 싫어하는 정도: <b id="angt"></b><br><input type="range" id="ang" min="10" max="165" value="40"></p>
+<button id="tilt">↘ 기울여 굴리기</button><button id="reset2" class="alt">🔄 다시 먼지 뿌리기</button>
+</div>
+
+<div class="card"><h2>③ 알아두면 좋아요</h2>
+<p>🤝 물 분자들은 서로를 꼭 끌어당겨요. 표면에 있는 분자는 위에서 당겨 줄 친구가 없어서, 옆과 아래로만 꽉 붙잡아요. 그래서 표면이 <b>팽팽한 피부</b>처럼 돼요.</p>
+<p>🧼 비누는 이 줄다리기를 약하게 만들어요. 그래서 비누를 넣으면 클립도 소금쟁이도 퐁당 빠져요!</p>
+<p>🌿 연잎 표면에는 아주 작은 돌기와 왁스가 있어서 물방울이 공처럼 굴러다니며 먼지를 데려가요. 이걸 흉내 낸 <b>스스로 깨끗해지는 페인트</b>는 실제로 건물에 쓰이고 있고, 물 위를 뛰는 <b>소금쟁이 로봇</b>은 아직 연구실에서 실험 중이에요.</p>
+</div>
+
+<script>
+// ---------- ① 물 위에 올리기 ----------
+const c1=document.getElementById('c1'),g1=c1.getContext('2d');
+const soapEl=document.getElementById('soap'),msg1=document.getElementById('msg1');
+let obj='strider', t1=0, state='idle', depth=0, yObj=40, sinkY=0;
+// 무게(물 피부가 버틸 수 있는 최대치에 대한 비율, 비누 0일 때)
+const W={strider:0.07, clip:0.75, coin:1.6};
+function capacity(){return 1-0.098*soapEl.value;} // 비누를 넣을수록 약해짐
+document.querySelectorAll('.obj').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.obj').forEach(x=>x.classList.remove('on'));b.classList.add('on');obj=b.dataset.o;resetDrop();});
+soapEl.oninput=()=>{document.getElementById('soapt').textContent=soapEl.value; if(state==='float'){checkFloat();}};
+document.getElementById('drop1').onclick=()=>{resetDrop();state='falling';};
+function resetDrop(){state='idle';depth=0;yObj=40;sinkY=0;msg1.textContent='';}
+function checkFloat(){
+  const r=W[obj]/capacity();
+  if(r>1 || capacity()<=0){state='sinking';msg1.textContent= soapEl.value>0&&W[obj]<1? '🧼 비누 때문에 물 피부가 약해져서 퐁당!':'😮 너무 무거워서 물 피부가 찢어졌어요. 퐁당!';}
+  else {state='float';msg1.textContent=(obj==='strider'?'소금쟁이가 물 위에 사뿐히 서 있어요!':'📎 무거운 쇠 클립인데도 둥둥 떠 있어요!')+` (피부가 ${Math.round(r*100)}% 힘을 쓰는 중)`;}
+}
+const SURF=170;
+function draw1(){
+  g1.clearRect(0,0,600,320);
+  const cap=Math.max(capacity(),0.01);
+  let target = state==='float'? Math.min(W[obj]/cap,1)*48 : (state==='sinking'?0:0);
+  if(state==='float') depth+= (target-depth)*0.15; else if(state!=='sinking') depth*=0.8;
+  if(state==='falling'){yObj+=6; if(yObj>=SURF-8){yObj=SURF-8;checkFloat();}}
+  if(state==='sinking'){depth*=0.85;sinkY+=3; if(sinkY>110)sinkY=110;}
+  // water
+  const ox=300, w= obj==='strider'?130:(obj==='clip'?60:40);
+  g1.beginPath();g1.moveTo(0,SURF);
+  for(let x=0;x<=600;x+=4){
+    let d=0;
+    if(obj==='strider'){d=depth*(Math.exp(-(((x-(ox-110))/22)**2))+Math.exp(-(((x-(ox+110))/22)**2)));}
+    else d=depth*Math.exp(-(((x-ox)/(w*0.9))**2));
+    if(state==='sinking') d+=6*Math.sin(x/12-t1/4)*Math.exp(-(((x-ox)/120)**2))*Math.max(0,1-sinkY/110);
+    g1.lineTo(x,SURF+d);
+  }
+  g1.lineTo(600,320);g1.lineTo(0,320);g1.closePath();
+  const soapy=soapEl.value/10;
+  g1.fillStyle=`rgb(${191+soapy*30},${224},${247})`;g1.fill();
+  g1.strokeStyle='#3B82C4';g1.lineWidth=3;g1.stroke();
+  // soap bubbles
+  for(let i=0;i<soapEl.value*2;i++){const bx=(i*97)%600,by=SURF+20+((i*53+t1)%120);g1.beginPath();g1.arc(bx,by,4,0,7);g1.strokeStyle='rgba(255,255,255,.9)';g1.lineWidth=2;g1.stroke();}
+  // object
+  let y = state==='float'? SURF+depth-8 : yObj;
+  if(state==='sinking') y=SURF+sinkY;
+  if(state==='idle') y=40;
+  g1.save();g1.translate(ox,y);
+  if(obj==='strider'){
+    g1.fillStyle='#4A3B2A';g1.beginPath();g1.ellipse(0,-30,38,9,0,0,7);g1.fill();g1.beginPath();g1.arc(-42,-31,8,0,7);g1.fill();
+    g1.strokeStyle='#4A3B2A';g1.lineWidth=3;
+    [[-1,1],[1,1]].forEach(([s])=>{g1.beginPath();g1.moveTo(s*20,-30);g1.lineTo(s*90,-4);g1.lineTo(s*125,2);g1.stroke();
+      g1.beginPath();g1.moveTo(s*10,-32);g1.lineTo(s*35,-60);g1.stroke();});
+  } else if(obj==='clip'){
+    g1.strokeStyle='#888';g1.lineWidth=4;g1.beginPath();g1.roundRect(-30,-8,60,14,7);g1.stroke();g1.beginPath();g1.roundRect(-22,-5,40,8,4);g1.stroke();
+  } else {
+    g1.fillStyle='#E0A526';g1.beginPath();g1.ellipse(0,0,24,7,0,0,7);g1.fill();g1.strokeStyle='#A87515';g1.lineWidth=2;g1.stroke();
+  }
+  g1.restore();
+  // capacity bar
+  g1.fillStyle='#4A3B2A';g1.font='bold 15px sans-serif';g1.textAlign='left';g1.fillText('물 피부의 힘',14,26);
+  g1.fillStyle='#eee';g1.fillRect(14,34,180,16);g1.fillStyle=cap>0.5?'#4CAF50':(cap>0.2?'#F28C28':'#E2504C');g1.fillRect(14,34,180*Math.max(capacity(),0),16);
+  t1++;requestAnimationFrame(draw1);
+}
+draw1();
+
+// ---------- ② 연잎 효과 ----------
+const c2=document.getElementById('c2'),g2=c2.getContext('2d'),angEl=document.getElementById('ang'),msg2=document.getElementById('msg2');
+let dirt=[],drop={x:90,v:0,picked:0},tilting=false,tilt=0,trail=[];
+function spread(){dirt=[];for(let i=0;i<22;i++)dirt.push({x:150+Math.random()*400,on:true});drop={x:90,v:0,picked:0};tilting=false;tilt=0;trail=[];msg2.textContent='';}
+spread();
+document.getElementById('reset2').onclick=spread;
+document.getElementById('tilt').onclick=()=>{if(!tilting){drop.x=90;drop.v=0;tilting=true;trail=[];}};
+function angLabel(){const a=+angEl.value;document.getElementById('angt').textContent=a<60?`조금 (${a}°) — 유리처럼 물이 퍼져요`:a<120?`보통 (${a}°) — 동그스름`:a<150?`많이 (${a}°) — 왁스칠한 차처럼`:`아주 많이 (${a}°) — 연잎처럼!`;}
+angEl.oninput=angLabel;angLabel();
+function draw2(){
+  const a=+angEl.value, th=a*Math.PI/180;
+  if(tilting) tilt=Math.min(tilt+0.01,0.18); else tilt*=0.9;
+  g2.clearRect(0,0,600,300);
+  g2.save();g2.translate(300,200);g2.rotate(tilt);g2.translate(-300,-200);
+  // surface
+  g2.fillStyle= a>=150?'#6DBE5E':'#B58A5A';g2.fillRect(20,200,560,22);
+  if(a>=150){g2.fillStyle='#4CAF50';for(let x=24;x<580;x+=10)g2.fillRect(x,194,5,6);}
+  // physics: 잘 구르려면 물을 많이 싫어해야 해요
+  const stick=Math.max(0,(150-a)/140); // 0이면 잘 구름
+  if(tilting){
+    const acc=0.35*(1-stick)*(1-stick)-0.04; drop.v=Math.max(0,drop.v+acc); drop.v*=0.985;
+    if(a<120 && drop.v<0.05){ // 미끄러지듯 퍼지며 자국을 남김
+      drop.x+= (a<60?0.25:0.6); trail.push(drop.x);
+    }
+    drop.x+=drop.v;
+    if(a<150) trail.push(drop.x);
+  }
+  // trail (smear)
+  g2.fillStyle='rgba(120,180,230,.35)';trail.forEach(x=>g2.fillRect(x-6,196,12,4));
+  // dirt
+  dirt.forEach(d=>{
+    if(d.on && Math.abs(d.x-drop.x)<20 && tilting){
+      if(a>=140){d.on=false;drop.picked++;} else if(Math.random()<0.02){d.x+=3;}
+    }
+    if(d.on){g2.fillStyle='#7A5230';g2.beginPath();g2.arc(d.x,197,4,0,7);g2.fill();}
+  });
+  // droplet shape by contact angle (spherical cap with fixed area)
+  const A=1500; // area
+  const capArea=(t)=>(t-Math.sin(t)*Math.cos(t)); // area / R^2
+  const R=Math.sqrt(A/capArea(th)); const yc=-R*Math.cos(th);
+  if(drop.x<620){
+    g2.beginPath();
+    for(let p=Math.PI/2-th;p<=Math.PI/2+th+1e-6;p+=0.03){g2.lineTo(drop.x+R*Math.cos(p),200-(yc+R*Math.sin(p)));}
+    g2.closePath();g2.fillStyle='rgba(150,205,245,.9)';g2.fill();g2.strokeStyle='#3B82C4';g2.lineWidth=2.5;g2.stroke();
+    // picked dirt inside
+    for(let i=0;i<drop.picked;i++){g2.fillStyle='#7A5230';g2.beginPath();g2.arc(drop.x-8+(i%5)*4,200-(yc+R)*0.5+Math.floor(i/5)*4,2.5,0,7);g2.fill();}
+  }
+  g2.restore();
+  const left=dirt.filter(d=>d.on).length;
+  if(tilting){
+    if(drop.x>600){msg2.textContent= left===0?'✨ 데굴데굴! 먼지를 몽땅 데려갔어요. 연잎 효과!':(left===22?'💧 미끄러져 내려갔지만 먼지는 그대로예요. 더 물을 싫어하게 만들어 볼까요?':`🌿 물방울이 굴러가며 먼지 ${22-left}개를 데려갔어요!`);}
+    else if(a<120 && drop.v<0.05){msg2.textContent= a<60?'💦 물이 바닥에 착 달라붙어서 퍼지기만 해요…':'🐢 물방울이 끈적하게 질질 끌려가요. 먼지는 그대로!';}
+    else msg2.textContent='💧 굴러가는 중…';
+  }
+  requestAnimationFrame(draw2);
+}
+draw2();
+</script>
+</body></html>
